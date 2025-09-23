@@ -14,14 +14,13 @@ def train_one_epoch(train_dataloader, model, optimizer, loss):
     """
 
     if torch.cuda.is_available():
-        # YOUR CODE HERE: transfer the model to the GPU
+        # transfer the model to the GPU
         # HINT: use .cuda()
         model = model.cuda()
 
-    # YOUR CODE HERE: set the model to training mode
+    # set the model to training mode
     model.train()
-    
-    train_loss = 0.0
+    total_loss = 0.0
 
     for batch_idx, (data, target) in tqdm(
         enumerate(train_dataloader),
@@ -35,23 +34,24 @@ def train_one_epoch(train_dataloader, model, optimizer, loss):
             data, target = data.cuda(), target.cuda()
 
         # 1. clear the gradients of all optimized variables
-        # YOUR CODE HERE:
         optimizer.zero_grad()
         # 2. forward pass: compute predicted outputs by passing inputs to the model
         output = model(data)
         # 3. calculate the loss
         loss_value = loss(output, target)
+        # Check for NaN
+        if torch.isnan(loss_value):
+            print(f"NaN loss detected at batch {batch_idx}")
+            continue
         # 4. backward pass: compute gradient of the loss with respect to model parameters
         loss_value.backward()
         # 5. perform a single optimization step (parameter update)
         optimizer.step()
 
         # update average training loss
-        train_loss = train_loss + (
-            (1 / (batch_idx + 1)) * (loss_value.data.item() - train_loss)
-        )
+        total_loss += loss_value.item()
 
-    return train_loss
+    return total_loss / len(train_dataloader)
 
 
 def valid_one_epoch(valid_dataloader, model, loss):
@@ -79,10 +79,9 @@ def valid_one_epoch(valid_dataloader, model, loss):
             # 2. calculate the loss
             loss_value = loss(output, target)
             # Calculate average validation loss
-            valid_loss = valid_loss + (
-                (1 / (batch_idx + 1)) * (loss_value.data.item() - valid_loss)
-            )
-    return valid_loss
+            valid_loss += loss_value.item()
+            
+    return valid_loss / len(valid_dataloader)
 
 
 def optimize(data_loaders, model, optimizer, loss, n_epochs, save_path, interactive_tracking=False):
@@ -124,13 +123,11 @@ def optimize(data_loaders, model, optimizer, loss, n_epochs, save_path, interact
             print(f"New minimum validation loss: {valid_loss:.6f}. Saving model ...")
 
             # Save the weights to save_path
-            # YOUR CODE HERE
             torch.save(model.state_dict(), save_path)
 
             valid_loss_min = valid_loss
 
         # Update learning rate, i.e., make a step in the learning rate scheduler
-        # YOUR CODE HERE
         scheduler.step(valid_loss)
 
         # Log the losses and the current learning rate
@@ -145,7 +142,7 @@ def optimize(data_loaders, model, optimizer, loss, n_epochs, save_path, interact
 
 def one_epoch_test(test_dataloader, model, loss):
     # monitor test loss and accuracy
-    test_loss = 0.
+    total_loss = 0.
     correct = 0.
     total = 0.
 
@@ -153,7 +150,6 @@ def one_epoch_test(test_dataloader, model, loss):
     with torch.no_grad():
 
         # set the model to evaluation mode
-        # YOUR CODE HERE
         model.eval()
 
         if torch.cuda.is_available():
@@ -176,8 +172,8 @@ def one_epoch_test(test_dataloader, model, loss):
             loss_value = loss(logits, target)
 
             # update average test loss
-            test_loss = test_loss + ((1 / (batch_idx + 1)) * (loss_value.data.item() - test_loss))
-
+            total_loss += loss_value.item()
+            
             # convert logits to predicted class
             # HINT: the predicted class is the index of the max of the logits
             pred = logits.argmax(dim=1, keepdim=True)
@@ -186,12 +182,13 @@ def one_epoch_test(test_dataloader, model, loss):
             correct += torch.sum(torch.squeeze(pred.eq(target.data.view_as(pred))).cpu())
             total += data.size(0)
 
-    print('Test Loss: {:.6f}\n'.format(test_loss))
-
-    print('\nTest Accuracy: %2d%% (%2d/%2d)' % (
-        100. * correct / total, correct, total))
-
-    return test_loss
+    avg_loss = total_loss / len(test_dataloader)
+    accuracy = 100. * correct / total
+    
+    print('Test Loss: {:.6f}\n'.format(avg_loss))
+    print('\nTest Accuracy: %2d%% (%2d/%2d)' % (accuracy, correct, total))
+    
+    return avg_loss
 
 
     

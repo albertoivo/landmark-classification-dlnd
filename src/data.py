@@ -47,7 +47,7 @@ def get_data_loaders(
         the answer I got was to create this RandAugment implementation 
         manually instead of updating the version.
         '''
-        def __init__(self, num_ops=2, magnitude=9):
+        def __init__(self, num_ops=2, magnitude=6):
             self.num_ops = num_ops
             self.magnitude = magnitude
             self.augment_list = [
@@ -166,7 +166,6 @@ def visualize_one_batch(data_loaders, max_n: int = 5):
     :return: None
     """
 
-    # YOUR CODE HERE:
     # obtain one batch of training images
     # First obtain an iterator from the train dataloader
     dataiter = iter(data_loaders["train"])
@@ -185,7 +184,6 @@ def visualize_one_batch(data_loaders, max_n: int = 5):
 
     images = invTrans(images)
 
-    # YOUR CODE HERE:
     # Get class names from the train data loader
     class_names = data_loaders["train"].dataset.classes
 

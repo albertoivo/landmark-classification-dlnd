@@ -56,8 +56,8 @@ def predictor_test(test_dataloader, model_reloaded):
 
         idx = softmax.squeeze().argmax()
 
-        pred.append(int(x[1]))
-        truth.append(int(idx))
+        truth.append(int(x[1])) # Ground truth label
+        pred.append(int(idx))   # Model prediction
 
     pred = np.array(pred)
     truth = np.array(truth)
